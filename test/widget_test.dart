@@ -16,7 +16,15 @@ void main() {
   ) async {
     await tester.pumpWidget(const MyApp());
 
-    expect(find.byType(Image), findsOneWidget);
+    expect(find.byType(Image), findsNWidgets(7));
     expect(find.text('Dobrodošli u Bloom'), findsOneWidget);
+    expect(find.text('Kategorije'), findsOneWidget);
+    expect(find.text('Bidermajeri'), findsOneWidget);
+    expect(find.text('Cvetni aranžmani'), findsOneWidget);
+    expect(find.text('Poklon aranžmani'), findsOneWidget);
+    expect(find.text('Saksijsko cveće'), findsOneWidget);
+    expect(find.text('Baloni'), findsOneWidget);
+    expect(find.text('Najprodavaniji proizvodi'), findsOneWidget);
+    expect(find.text('Pastelni buket'), findsOneWidget);
   });
 }

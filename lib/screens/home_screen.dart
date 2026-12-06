@@ -1,7 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:cvecara/consts/app_colors.dart';
+import 'package:cvecara/data/home_data.dart';
+import 'package:cvecara/widgets/category_tile.dart';
+import 'package:cvecara/widgets/content_container.dart';
+import 'package:cvecara/widgets/featured_banner.dart';
+import 'package:cvecara/widgets/product_tile.dart';
+import 'package:cvecara/widgets/section_heading.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -10,56 +14,78 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
+        child: ListView(
+          padding: EdgeInsets.zero,
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
               color: AppColors.ink,
+              padding: const EdgeInsets.symmetric(vertical: 10),
               child: Center(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final logoSize = math.min(constraints.maxWidth, 380.0);
-
-                    return Image.asset(
-                      'assets/images/slika_logo.jpg',
-                      width: logoSize,
-                      height: logoSize,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Bloom Florist & Gift Shop logo',
-                    );
-                  },
+                child: Image.asset(
+                  'assets/images/slika_logo.jpg',
+                  width: 140,
+                  height: 140,
+                  fit: BoxFit.contain,
+                  semanticLabel: 'Bloom Florist & Gift Shop logo',
                 ),
               ),
             ),
-            const Expanded(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Dobrodošli u Bloom',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontFamily: 'serif',
-                          fontSize: 28,
-                          fontWeight: FontWeight.w500,
-                        ),
+            ContentContainer(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Dobrodošli u Bloom',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Cveće za trenutke koji se pamte.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 22),
+                    const FeaturedBanner(),
+                    const SizedBox(height: 28),
+                    const SectionHeading(title: 'Kategorije'),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 116,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: HomeData.categories.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: 12),
+                        itemBuilder: (context, index) =>
+                            CategoryTile(category: HomeData.categories[index]),
                       ),
-                      SizedBox(height: 12),
-                      Text(
-                        'Cveće za trenutke koji se pamte.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.mutedInk,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 28),
+                    const SectionHeading(title: 'Najprodavaniji proizvodi'),
+                    const SizedBox(height: 14),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final columnCount = constraints.maxWidth >= 540 ? 3 : 2;
+
+                        return GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: HomeData.bestSellers.length,
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columnCount,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                                childAspectRatio: 0.76,
+                              ),
+                          itemBuilder: (context, index) =>
+                              ProductTile(product: HomeData.bestSellers[index]),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),
