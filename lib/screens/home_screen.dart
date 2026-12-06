@@ -6,6 +6,7 @@ import 'package:cvecara/widgets/content_container.dart';
 import 'package:cvecara/widgets/featured_banner.dart';
 import 'package:cvecara/widgets/product_tile.dart';
 import 'package:cvecara/widgets/section_heading.dart';
+import 'package:cvecara/screens/catalog_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -21,14 +22,32 @@ class HomeScreen extends StatelessWidget {
               width: double.infinity,
               color: AppColors.ink,
               padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Center(
-                child: Image.asset(
-                  'assets/images/slika_logo.jpg',
-                  width: 140,
-                  height: 140,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Bloom Florist & Gift Shop logo',
-                ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Image.asset(
+                    'assets/images/slika_logo.jpg',
+                    width: 140,
+                    height: 140,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Bloom Florist & Gift Shop logo',
+                  ),
+                  Positioned(
+                    right: 12,
+                    child: IconButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CatalogScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.search),
+                      color: AppColors.ivory,
+                      tooltip: 'Pretraži proizvode',
+                    ),
+                  ),
+                ],
               ),
             ),
             ContentContainer(
@@ -37,14 +56,38 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Dobrodošli u Bloom',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Cveće za trenutke koji se pamte.',
-                      style: Theme.of(context).textTheme.bodyMedium,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Dobrodošli u Bloom',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Cveće za trenutke koji se pamte.',
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const CatalogScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.grid_view_outlined),
+                          label: const Text('Katalog'),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 22),
                     const FeaturedBanner(),
@@ -58,8 +101,21 @@ class HomeScreen extends StatelessWidget {
                         itemCount: HomeData.categories.length,
                         separatorBuilder: (context, index) =>
                             const SizedBox(width: 12),
-                        itemBuilder: (context, index) =>
-                            CategoryTile(category: HomeData.categories[index]),
+                        itemBuilder: (context, index) {
+                          final category = HomeData.categories[index];
+                          return CategoryTile(
+                            category: category,
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => CatalogScreen(
+                                    initialCategory: category.name,
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(height: 28),

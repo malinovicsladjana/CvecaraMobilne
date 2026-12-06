@@ -5,11 +5,13 @@ class ProductItem {
     required this.name,
     required this.price,
     required this.icon,
+    required this.category,
     this.imagePath,
   });
 
   final String name;
   final String price;
   final IconData icon;
+  final String category;
   final String? imagePath;
 }

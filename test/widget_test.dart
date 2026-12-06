@@ -27,4 +27,22 @@ void main() {
     expect(find.text('Najprodavaniji proizvodi'), findsOneWidget);
     expect(find.text('Pastelni buket'), findsOneWidget);
   });
+
+  testWidgets('otvara katalog i filtrira proizvode', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.text('Katalog'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Katalog proizvoda'), findsOneWidget);
+    expect(find.text('Pastelni buket'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'kaktus');
+    await tester.pump();
+
+    expect(find.text('Kaktus u saksiji'), findsOneWidget);
+    expect(find.text('Pastelni buket'), findsNothing);
+  });
 }
