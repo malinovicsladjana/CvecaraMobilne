@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:cvecara/consts/app_colors.dart';
 
@@ -12,30 +14,22 @@ class HomeScreen extends StatelessWidget {
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
               color: AppColors.ink,
-              child: const Column(
-                children: [
-                  Text(
-                    'BLOOM',
-                    style: TextStyle(
-                      color: AppColors.rose,
-                      fontFamily: 'serif',
-                      fontSize: 44,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'FLORIST & GIFT SHOP',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.beige,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
+              child: Center(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final logoSize = math.min(constraints.maxWidth, 380.0);
+
+                    return Image.asset(
+                      'assets/images/slika_logo.jpg',
+                      width: logoSize,
+                      height: logoSize,
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Bloom Florist & Gift Shop logo',
+                    );
+                  },
+                ),
               ),
             ),
             const Expanded(
