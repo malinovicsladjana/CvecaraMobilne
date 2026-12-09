@@ -7,6 +7,7 @@ class ProductItem {
     required this.icon,
     required this.category,
     this.imagePath,
+    this.description,
   });
 
   final String name;
@@ -14,4 +15,5 @@ class ProductItem {
   final IconData icon;
   final String category;
   final String? imagePath;
+  final String? description;
 }

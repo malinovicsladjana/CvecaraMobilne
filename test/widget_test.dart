@@ -39,10 +39,35 @@ void main() {
     expect(find.text('Katalog proizvoda'), findsOneWidget);
     expect(find.text('Pastelni buket'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'kaktus');
+    await tester.enterText(find.byType(TextField), 'lila');
     await tester.pump();
 
-    expect(find.text('Kaktus u saksiji'), findsOneWidget);
+    expect(find.text('Lila buket'), findsOneWidget);
     expect(find.text('Pastelni buket'), findsNothing);
+  });
+
+  testWidgets('otvara detalje proizvoda i dodaje ga u korpu', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.ensureVisible(find.text('Pastelni buket'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pastelni buket'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detalji proizvoda'), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -1000));
+    await tester.pumpAndSettle();
+    expect(find.text('Dodaj u korpu'), findsOneWidget);
+
+    await tester.ensureVisible(find.byTooltip('Povećaj količinu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Povećaj količinu'));
+    await tester.pump();
+    await tester.tap(find.text('Dodaj u korpu'));
+    await tester.pump();
+
+    expect(find.text('2 proizvoda dodato u korpu.'), findsOneWidget);
   });
 }
