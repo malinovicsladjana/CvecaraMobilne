@@ -12,7 +12,7 @@ class HomeData {
     CategoryItem(name: 'Baloni', icon: Icons.celebration_outlined),
   ];
 
-  static const bestSellers = [
+  static final bestSellers = [
     ProductItem(
       name: 'Pastelni buket',
       price: '3.500 RSD',
@@ -57,7 +57,7 @@ class HomeData {
     ),
   ];
 
-  static const catalog = [
+  static final catalog = [
     ...bestSellers,
     ProductItem(
       name: 'Mešani buket',
@@ -109,4 +109,25 @@ class HomeData {
       imagePath: 'assets/images/products/baloni2.jpg',
     ),
   ];
+
+  static void addProduct(ProductItem product) {
+    catalog.add(product);
+  }
+
+  static void updateProduct(ProductItem original, ProductItem updated) {
+    final index = catalog.indexOf(original);
+    if (index != -1) {
+      catalog[index] = updated;
+    }
+
+    final bestSellerIndex = bestSellers.indexOf(original);
+    if (bestSellerIndex != -1) {
+      bestSellers[bestSellerIndex] = updated;
+    }
+  }
+
+  static void removeProduct(ProductItem product) {
+    catalog.remove(product);
+    bestSellers.remove(product);
+  }
 }

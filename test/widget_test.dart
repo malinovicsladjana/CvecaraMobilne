@@ -11,14 +11,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:cvecara/main.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/home_data.dart';
+import 'package:cvecara/data/auth_data.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _pumpApp(WidgetTester tester) {
+  return tester.pumpWidget(
+    ChangeNotifierProvider(create: (_) => AuthData(), child: const MyApp()),
+  );
+}
 
 void main() {
-  setUp(CartData.clear);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    CartData.clear();
+  });
 
   testWidgets('prikazuje početni brendirani ekran', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await _pumpApp(tester);
 
     expect(find.byType(Image), findsNWidgets(7));
     expect(find.text('Dobrodošli u Bloom'), findsOneWidget);
@@ -35,7 +47,7 @@ void main() {
   testWidgets('otvara katalog i filtrira proizvode', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await _pumpApp(tester);
 
     await tester.tap(find.text('Katalog'));
     await tester.pumpAndSettle();
@@ -53,7 +65,10 @@ void main() {
   testWidgets('otvara detalje proizvoda i dodaje ga u korpu', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MyApp());
+    await _pumpApp(tester);
+    final auth = tester.element(find.byType(MyApp)).read<AuthData>();
+    await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
+    await tester.pump();
 
     await tester.ensureVisible(find.text('Pastelni buket'));
     await tester.pumpAndSettle();
@@ -79,7 +94,10 @@ void main() {
     WidgetTester tester,
   ) async {
     CartData.add(HomeData.catalog.first, 2);
-    await tester.pumpWidget(const MyApp());
+    await _pumpApp(tester);
+    final auth = tester.element(find.byType(MyApp)).read<AuthData>();
+    await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
+    await tester.pump();
 
     await tester.tap(find.byTooltip('Korpa').first);
     await tester.pumpAndSettle();
@@ -97,5 +115,21 @@ void main() {
 
     expect(find.text('Podaci o dostavi'), findsOneWidget);
     expect(find.text('Pregled narudžbine'), findsOneWidget);
+  });
+
+  testWidgets('registracija se prikazuje kao prijavljen kupac', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    final auth = tester.element(find.byType(MyApp)).read<AuthData>();
+
+    final error = auth.register(
+      name: 'Nova Kupac',
+      email: 'novi@bloom.rs',
+      password: 'Bloom123',
+    );
+
+    expect(error, isNull);
+    expect(auth.isCustomer, isTrue);
   });
 }

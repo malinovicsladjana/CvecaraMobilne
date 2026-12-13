@@ -2,7 +2,10 @@ import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/models/product_item.dart';
 import 'package:cvecara/screens/delivery_screen.dart';
+import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/screens/auth_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -26,6 +29,49 @@ class _CartScreenState extends State<CartScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthData>();
+    if (!auth.isAuthenticated) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Korpa')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.lock_outline,
+                  size: 64,
+                  color: AppColors.mutedInk,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Korpu mogu koristiti samo prijavljeni kupci',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AuthScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('Prijavi se'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final entries = CartData.items.entries.toList();
 
     return Scaffold(

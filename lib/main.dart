@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:cvecara/consts/theme_data.dart';
 import 'package:cvecara/screens/home_screen.dart';
+import 'package:cvecara/data/auth_data.dart';
+import 'package:provider/provider.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(create: (_) => AuthData(), child: const MyApp()),
+  );
 }
 
 class MyApp extends StatelessWidget {

@@ -9,12 +9,17 @@ import 'package:cvecara/widgets/section_heading.dart';
 import 'package:cvecara/screens/catalog_screen.dart';
 import 'package:cvecara/screens/cart_screen.dart';
 import 'package:cvecara/data/cart_data.dart';
+import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/screens/account_screen.dart';
+import 'package:provider/provider.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthData>();
+
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -50,6 +55,24 @@ class HomeScreen extends StatelessWidget {
                           icon: const Icon(Icons.search),
                           color: AppColors.ivory,
                           tooltip: 'Pretraži proizvode',
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AccountScreen(),
+                              ),
+                            );
+                          },
+                          icon: Icon(
+                            auth.isAuthenticated
+                                ? Icons.person
+                                : Icons.person_outline,
+                          ),
+                          color: AppColors.ivory,
+                          tooltip: auth.isAuthenticated
+                              ? 'Moj nalog'
+                              : 'Prijava i registracija',
                         ),
                         Stack(
                           alignment: Alignment.center,

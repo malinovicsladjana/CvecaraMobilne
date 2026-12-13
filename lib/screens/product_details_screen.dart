@@ -3,6 +3,9 @@ import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/models/product_item.dart';
 import 'package:cvecara/screens/cart_screen.dart';
+import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/screens/auth_screen.dart';
+import 'package:provider/provider.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({super.key, required this.product});
@@ -24,6 +27,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    final auth = context.watch<AuthData>();
 
     return Scaffold(
       appBar: AppBar(
@@ -202,6 +206,15 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         ),
                       ),
                       onPressed: () {
+                        if (!auth.isAuthenticated) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  const AuthScreen(initialRegistration: true),
+                            ),
+                          );
+                          return;
+                        }
                         CartData.add(product, quantity);
                         setState(() {});
                         ScaffoldMessenger.of(context).showSnackBar(

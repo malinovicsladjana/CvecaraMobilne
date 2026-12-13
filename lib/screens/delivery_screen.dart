@@ -1,6 +1,9 @@
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
+import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/screens/auth_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class DeliveryScreen extends StatefulWidget {
   const DeliveryScreen({super.key});
@@ -56,6 +59,38 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthData>();
+    if (!auth.isCustomer) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Podaci o dostavi')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Prijavite se kao kupac da biste nastavili.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AuthScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('Prijava'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final entries = CartData.items.entries.toList();
 
     return Scaffold(
