@@ -3,6 +3,7 @@ import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/home_data.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/models/product_item.dart';
+import 'package:cvecara/screens/cart_screen.dart';
 import 'package:cvecara/widgets/product_tile.dart';
 
 class CatalogScreen extends StatefulWidget {
@@ -64,13 +65,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 IconButton(
                   tooltip: 'Korpa',
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Korpa ima ${CartData.totalQuantity} '
-                          '${CartData.totalQuantity == 1 ? "proizvod" : "proizvoda"}',
-                        ),
-                        duration: const Duration(seconds: 2),
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CartScreen(),
                       ),
                     );
                   },

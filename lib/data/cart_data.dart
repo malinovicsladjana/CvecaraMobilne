@@ -13,4 +13,28 @@ class CartData {
 
   static int get totalQuantity =>
       items.values.fold(0, (total, quantity) => total + quantity);
+
+  static void updateQuantity(ProductItem product, int quantity) {
+    if (quantity <= 0) {
+      items.remove(product);
+    } else {
+      items[product] = quantity;
+    }
+  }
+
+  static void remove(ProductItem product) {
+    items.remove(product);
+  }
+
+  static void clear() {
+    items.clear();
+  }
+
+  static int get totalPrice {
+    return items.entries.fold(0, (total, entry) {
+      final digits = entry.key.price.replaceAll(RegExp(r'[^\d]'), '');
+      final price = int.tryParse(digits) ?? 0;
+      return total + price * entry.value;
+    });
+  }
 }

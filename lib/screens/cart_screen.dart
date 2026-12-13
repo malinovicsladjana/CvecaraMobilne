@@ -1,0 +1,236 @@
+import 'package:cvecara/consts/app_colors.dart';
+import 'package:cvecara/data/cart_data.dart';
+import 'package:cvecara/models/product_item.dart';
+import 'package:cvecara/screens/delivery_screen.dart';
+import 'package:flutter/material.dart';
+
+class CartScreen extends StatefulWidget {
+  const CartScreen({super.key});
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  void _updateQuantity(ProductItem product, int quantity) {
+    setState(() {
+      CartData.updateQuantity(product, quantity);
+    });
+  }
+
+  void _removeProduct(ProductItem product) {
+    setState(() {
+      CartData.remove(product);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = CartData.items.entries.toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Korpa'),
+        actions: [
+          if (entries.isNotEmpty)
+            TextButton(
+              onPressed: () {
+                setState(CartData.clear);
+              },
+              child: const Text(
+                'Isprazni',
+                style: TextStyle(color: AppColors.ivory),
+              ),
+            ),
+        ],
+      ),
+      body: entries.isEmpty
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.shopping_bag_outlined,
+                      size: 64,
+                      color: AppColors.mutedInk,
+                    ),
+                    SizedBox(height: 16),
+                    Text(
+                      'Korpa je prazna',
+                      style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: entries.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final entry = entries[index];
+                      final product = entry.key;
+                      final quantity = entry.value;
+
+                      return Card(
+                        color: Colors.white,
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: AppColors.beige,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: product.imagePath == null
+                                    ? Icon(product.icon, color: AppColors.rose)
+                                    : Image.asset(
+                                        product.imagePath!,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                Icon(
+                                                  product.icon,
+                                                  color: AppColors.rose,
+                                                ),
+                                      ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      product.name,
+                                      style: const TextStyle(
+                                        color: AppColors.ink,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      product.price,
+                                      style: const TextStyle(
+                                        color: AppColors.mutedInk,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'Smanji količinu',
+                                        onPressed: quantity == 1
+                                            ? null
+                                            : () => _updateQuantity(
+                                                product,
+                                                quantity - 1,
+                                              ),
+                                        icon: const Icon(Icons.remove),
+                                      ),
+                                      Text(
+                                        '$quantity',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      IconButton(
+                                        tooltip: 'Povećaj količinu',
+                                        onPressed: () => _updateQuantity(
+                                          product,
+                                          quantity + 1,
+                                        ),
+                                        icon: const Icon(Icons.add),
+                                      ),
+                                    ],
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Ukloni proizvod',
+                                    onPressed: () => _removeProduct(product),
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      color: AppColors.mutedInk,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  color: Colors.white,
+                  child: SafeArea(
+                    top: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Ukupno',
+                              style: TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '${CartData.totalPrice} RSD',
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.ink,
+                            foregroundColor: AppColors.ivory,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const DeliveryScreen(),
+                              ),
+                            );
+                          },
+                          child: const Text('Nastavi do dostave'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}

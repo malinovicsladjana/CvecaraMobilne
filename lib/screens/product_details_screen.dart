@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/models/product_item.dart';
+import 'package:cvecara/screens/cart_screen.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({super.key, required this.product});
@@ -36,13 +37,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                 IconButton(
                   tooltip: 'Korpa',
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Korpa ima ${CartData.totalQuantity} '
-                          '${CartData.totalQuantity == 1 ? "proizvod" : "proizvoda"}',
-                        ),
-                        duration: const Duration(seconds: 2),
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const CartScreen(),
                       ),
                     );
                   },

@@ -9,8 +9,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cvecara/main.dart';
+import 'package:cvecara/data/cart_data.dart';
+import 'package:cvecara/data/home_data.dart';
 
 void main() {
+  setUp(CartData.clear);
+
   testWidgets('prikazuje početni brendirani ekran', (
     WidgetTester tester,
   ) async {
@@ -69,5 +73,29 @@ void main() {
     await tester.pump();
 
     expect(find.text('2 proizvoda dodato u korpu.'), findsOneWidget);
+  });
+
+  testWidgets('prikazuje korpu, menja količinu i otvara dostavu', (
+    WidgetTester tester,
+  ) async {
+    CartData.add(HomeData.catalog.first, 2);
+    await tester.pumpWidget(const MyApp());
+
+    await tester.tap(find.byTooltip('Korpa').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Korpa'), findsOneWidget);
+    expect(find.text('Pastelni buket'), findsOneWidget);
+    expect(find.text('7000 RSD'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Povećaj količinu'));
+    await tester.pump();
+    expect(find.text('10500 RSD'), findsOneWidget);
+
+    await tester.tap(find.text('Nastavi do dostave'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Podaci o dostavi'), findsOneWidget);
+    expect(find.text('Pregled narudžbine'), findsOneWidget);
   });
 }

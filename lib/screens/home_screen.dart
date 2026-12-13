@@ -7,6 +7,8 @@ import 'package:cvecara/widgets/featured_banner.dart';
 import 'package:cvecara/widgets/product_tile.dart';
 import 'package:cvecara/widgets/section_heading.dart';
 import 'package:cvecara/screens/catalog_screen.dart';
+import 'package:cvecara/screens/cart_screen.dart';
+import 'package:cvecara/data/cart_data.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -34,17 +36,66 @@ class HomeScreen extends StatelessWidget {
                   ),
                   Positioned(
                     right: 12,
-                    child: IconButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const CatalogScreen(),
-                          ),
-                        );
-                      },
-                      icon: const Icon(Icons.search),
-                      color: AppColors.ivory,
-                      tooltip: 'Pretraži proizvode',
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const CatalogScreen(),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.search),
+                          color: AppColors.ivory,
+                          tooltip: 'Pretraži proizvode',
+                        ),
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            IconButton(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const CartScreen(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.shopping_bag_outlined),
+                              color: AppColors.ivory,
+                              tooltip: 'Korpa',
+                            ),
+                            if (CartData.totalQuantity > 0)
+                              Positioned(
+                                right: 4,
+                                top: 0,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 18,
+                                    minHeight: 18,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.rose,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    '${CartData.totalQuantity}',
+                                    style: const TextStyle(
+                                      color: AppColors.ink,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
                 ],
