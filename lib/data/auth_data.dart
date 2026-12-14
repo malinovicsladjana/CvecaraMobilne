@@ -12,14 +12,26 @@ class AuthData extends ChangeNotifier {
   };
 
   AppUser _user = const AppUser(name: 'Gost', email: '', role: AppRole.guest);
+  bool _isDarkMode = false;
 
   AppUser get user => _user;
+  bool get isDarkMode => _isDarkMode;
   bool get isAuthenticated => _user.role != AppRole.guest;
   bool get isCustomer => _user.role == AppRole.customer;
   bool get isAdmin => _user.role == AppRole.admin;
+  List<AppUser> get customers => _customers.entries
+      .map(
+        (entry) => AppUser(
+          name: entry.value['name']!,
+          email: entry.key,
+          role: AppRole.customer,
+        ),
+      )
+      .toList(growable: false);
 
   Future<void> _loadSession() async {
     final prefs = await SharedPreferences.getInstance();
+    _isDarkMode = prefs.getBool('dark_mode') ?? false;
     final role = prefs.getString('auth_role');
     final name = prefs.getString('auth_name') ?? 'Kupac';
     final email = prefs.getString('auth_email') ?? '';
@@ -30,7 +42,16 @@ class AuthData extends ChangeNotifier {
     } else if (role == 'customer') {
       _user = AppUser(name: name, email: email, role: AppRole.customer);
       notifyListeners();
+    } else {
+      notifyListeners();
     }
+  }
+
+  Future<void> toggleTheme(bool isDarkMode) async {
+    _isDarkMode = isDarkMode;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('dark_mode', isDarkMode);
   }
 
   String? register({
@@ -120,6 +141,12 @@ class AuthData extends ChangeNotifier {
     _setSession(
       AppUser(name: name.trim(), email: _user.email, role: _user.role),
     );
+  }
+
+  void removeCustomer(String email) {
+    if (email == _user.email) return;
+    _customers.remove(email);
+    notifyListeners();
   }
 
   Future<void> logout() async {

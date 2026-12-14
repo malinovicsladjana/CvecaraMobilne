@@ -12,12 +12,20 @@ import 'package:cvecara/main.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/home_data.dart';
 import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/data/shop_data.dart';
+import 'package:cvecara/screens/product_details_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpApp(WidgetTester tester) {
   return tester.pumpWidget(
-    ChangeNotifierProvider(create: (_) => AuthData(), child: const MyApp()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthData()),
+        ChangeNotifierProvider(create: (_) => ShopData()),
+      ],
+      child: const MyApp(),
+    ),
   );
 }
 
@@ -37,7 +45,7 @@ void main() {
     expect(find.text('Kategorije'), findsOneWidget);
     expect(find.text('Bidermajeri'), findsOneWidget);
     expect(find.text('Cvetni aranžmani'), findsOneWidget);
-    expect(find.text('Poklon aranžmani'), findsOneWidget);
+    expect(find.text('Pokloni'), findsOneWidget);
     expect(find.text('Saksijsko cveće'), findsOneWidget);
     expect(find.text('Baloni'), findsOneWidget);
     expect(find.text('Najprodavaniji proizvodi'), findsOneWidget);
@@ -131,5 +139,155 @@ void main() {
 
     expect(error, isNull);
     expect(auth.isCustomer, isTrue);
+  });
+
+  testWidgets('ne prikazuje demo kredencijale na ekranu prijave', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.byTooltip('Prijava i registracija'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prijavi se'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('admin@bloom.rs'), findsNothing);
+    expect(find.textContaining('kupac@bloom.rs'), findsNothing);
+  });
+
+  testWidgets('checkout beleži porudžbinu i prikazuje je kupcu', (
+    WidgetTester tester,
+  ) async {
+    CartData.add(HomeData.catalog.first, 2);
+    await _pumpApp(tester);
+    final auth = tester.element(find.byType(MyApp)).read<AuthData>();
+    await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Korpa').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nastavi do dostave'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Demo kupac');
+    await tester.enterText(fields.at(1), '060123456');
+    await tester.enterText(fields.at(2), 'Glavna 1');
+    await tester.enterText(fields.at(3), 'Beograd');
+    await tester.ensureVisible(find.text('PayPal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PayPal'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Potvrdi narudžbinu'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Potvrdi narudžbinu'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('je evidentirana.'), findsOneWidget);
+    await tester.tap(find.text('Završi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Moj nalog'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Moje porudžbine'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Pastelni buket × 2'), findsOneWidget);
+    expect(find.textContaining('PayPal (demo)'), findsOneWidget);
+  });
+
+  testWidgets('kupac može da ostavi recenziju proizvoda', (
+    WidgetTester tester,
+  ) async {
+    final auth = AuthData();
+    await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AuthData>.value(value: auth),
+          ChangeNotifierProvider(create: (_) => ShopData()),
+        ],
+        child: MaterialApp(
+          home: ProductDetailsScreen(product: HomeData.catalog.first),
+        ),
+      ),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Ostavi recenziju'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ostavi recenziju'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Prelep buket');
+    await tester.tap(find.text('Objavi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Prelep buket'), findsOneWidget);
+    expect(find.text('5.0  (1)'), findsOneWidget);
+  });
+
+  testWidgets('kupac može da uključi tamnu temu', (WidgetTester tester) async {
+    await _pumpApp(tester);
+    final auth = tester.element(find.byType(MyApp)).read<AuthData>();
+    await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Moj nalog'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamna tema'));
+    await tester.pumpAndSettle();
+    expect(auth.isDarkMode, isTrue);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+  });
+
+  testWidgets('administrator menja zalihu i status porudžbine', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    final appContext = tester.element(find.byType(MyApp));
+    final auth = appContext.read<AuthData>();
+    final shop = appContext.read<ShopData>();
+    CartData.add(HomeData.catalog.first, 1);
+    shop.placeOrder(
+      customerName: 'Demo kupac',
+      email: 'kupac@bloom.rs',
+      phone: '060123456',
+      paymentMethod: 'Plaćanje pouzećem',
+      deliveryAddress: 'Glavna 1, Beograd',
+      deliveryNote: '',
+    );
+    await auth.login(email: 'admin@bloom.rs', password: 'Admin123');
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('Moj nalog'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Administratorski panel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Izmeni proizvod').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(2), '3');
+    await tester.tap(find.text('Sačuvaj'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Zaliha: 3'), findsOneWidget);
+
+    await tester.tap(find.text('Porudžbine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Poslata').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Poslata'), findsOneWidget);
+
+    await tester.tap(find.text('Korisnici'));
+    await tester.pumpAndSettle();
+    expect(find.text('kupac@bloom.rs · Kupac'), findsOneWidget);
   });
 }

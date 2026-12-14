@@ -138,10 +138,10 @@ class _LoginForm extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
+          Text(
             'Prijavite se',
             style: TextStyle(
-              color: AppColors.ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 22,
               fontWeight: FontWeight.w700,
             ),
@@ -180,13 +180,6 @@ class _LoginForm extends StatelessWidget {
                   )
                 : const Text('Prijavi se'),
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Demo kupac: kupac@bloom.rs / Kupac123\n'
-            'Admin: admin@bloom.rs / Admin123',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.mutedInk),
-          ),
         ],
       ),
     );
@@ -217,10 +210,10 @@ class _RegisterForm extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
+          Text(
             'Napravi nalog',
             style: TextStyle(
-              color: AppColors.ink,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 22,
               fontWeight: FontWeight.w700,
             ),

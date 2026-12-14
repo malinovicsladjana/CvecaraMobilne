@@ -8,6 +8,8 @@ class ProductItem {
     required this.category,
     this.imagePath,
     this.description,
+    this.stock = 10,
+    this.rating = 0,
   });
 
   final String name;
@@ -16,4 +18,8 @@ class ProductItem {
   final String category;
   final String? imagePath;
   final String? description;
+  final int stock;
+  final double rating;
+
+  bool get isAvailable => stock > 0;
 }

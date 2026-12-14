@@ -30,10 +30,10 @@ class AccountScreen extends StatelessWidget {
                   color: AppColors.mutedInk,
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Niste prijavljeni',
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
@@ -80,7 +80,7 @@ class AccountScreen extends StatelessWidget {
         children: [
           Card(
             margin: EdgeInsets.zero,
-            color: Colors.white,
+            color: Theme.of(context).cardColor,
             child: ListTile(
               leading: CircleAvatar(
                 backgroundColor: AppColors.rose,
@@ -99,6 +99,12 @@ class AccountScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          SwitchListTile(
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: const Text('Tamna tema'),
+            value: auth.isDarkMode,
+            onChanged: auth.toggleTheme,
+          ),
           if (user.isCustomer) ...[
             ListTile(
               leading: const Icon(Icons.person_outline),

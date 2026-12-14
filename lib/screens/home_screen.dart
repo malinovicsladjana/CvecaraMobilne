@@ -10,6 +10,7 @@ import 'package:cvecara/screens/catalog_screen.dart';
 import 'package:cvecara/screens/cart_screen.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/data/shop_data.dart';
 import 'package:cvecara/screens/account_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -18,6 +19,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ShopData>();
     final auth = context.watch<AuthData>();
 
     return Scaffold(

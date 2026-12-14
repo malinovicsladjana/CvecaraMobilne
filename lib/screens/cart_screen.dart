@@ -45,11 +45,11 @@ class _CartScreenState extends State<CartScreen> {
                   color: AppColors.mutedInk,
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Korpu mogu koristiti samo prijavljeni kupci',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -91,22 +91,22 @@ class _CartScreenState extends State<CartScreen> {
         ],
       ),
       body: entries.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.shopping_bag_outlined,
                       size: 64,
                       color: AppColors.mutedInk,
                     ),
-                    SizedBox(height: 16),
+                    const SizedBox(height: 16),
                     Text(
                       'Korpa je prazna',
                       style: TextStyle(
-                        color: AppColors.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                       ),
@@ -128,7 +128,7 @@ class _CartScreenState extends State<CartScreen> {
                       final quantity = entry.value;
 
                       return Card(
-                        color: Colors.white,
+                        color: Theme.of(context).cardColor,
                         margin: EdgeInsets.zero,
                         child: Padding(
                           padding: const EdgeInsets.all(12),
@@ -162,16 +162,21 @@ class _CartScreenState extends State<CartScreen> {
                                   children: [
                                     Text(
                                       product.name,
-                                      style: const TextStyle(
-                                        color: AppColors.ink,
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       product.price,
-                                      style: const TextStyle(
-                                        color: AppColors.mutedInk,
+                                      style: TextStyle(
+                                        color: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.color,
                                       ),
                                     ),
                                   ],
@@ -200,10 +205,12 @@ class _CartScreenState extends State<CartScreen> {
                                       ),
                                       IconButton(
                                         tooltip: 'Povećaj količinu',
-                                        onPressed: () => _updateQuantity(
-                                          product,
-                                          quantity + 1,
-                                        ),
+                                        onPressed: quantity >= product.stock
+                                            ? null
+                                            : () => _updateQuantity(
+                                                product,
+                                                quantity + 1,
+                                              ),
                                         icon: const Icon(Icons.add),
                                       ),
                                     ],
@@ -228,7 +235,7 @@ class _CartScreenState extends State<CartScreen> {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  color: Colors.white,
+                  color: Theme.of(context).cardColor,
                   child: SafeArea(
                     top: false,
                     child: Column(
@@ -237,18 +244,18 @@ class _CartScreenState extends State<CartScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'Ukupno',
                               style: TextStyle(
-                                color: AppColors.ink,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             Text(
                               '${CartData.totalPrice} RSD',
-                              style: const TextStyle(
-                                color: AppColors.ink,
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                               ),

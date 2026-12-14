@@ -24,7 +24,11 @@ class CategoryTile extends StatelessWidget {
                 color: AppColors.beige,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(category.icon, color: AppColors.ink, size: 28),
+              child: Icon(
+                category.icon,
+                color: Theme.of(context).colorScheme.onSurface,
+                size: 28,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -32,7 +36,10 @@ class CategoryTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.ink, fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 12,
+              ),
             ),
           ],
         ),

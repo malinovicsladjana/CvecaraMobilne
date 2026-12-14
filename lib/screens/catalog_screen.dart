@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/home_data.dart';
+import 'package:cvecara/data/shop_data.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/models/product_item.dart';
 import 'package:cvecara/screens/cart_screen.dart';
 import 'package:cvecara/widgets/product_tile.dart';
+import 'package:provider/provider.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key, this.initialCategory = 'Sve'});
@@ -47,6 +49,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<ShopData>();
     final categories = [
       'Sve',
       ...HomeData.categories.map((category) => category.name),
@@ -126,7 +129,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           icon: const Icon(Icons.close),
                         ),
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: Theme.of(context).cardColor,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(color: AppColors.beige),
@@ -153,7 +156,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     selected: selected,
                     selectedColor: AppColors.rose,
                     labelStyle: TextStyle(
-                      color: selected ? AppColors.ink : AppColors.mutedInk,
+                      color: selected
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).textTheme.bodyMedium?.color,
                       fontWeight: selected
                           ? FontWeight.w600
                           : FontWeight.normal,

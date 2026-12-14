@@ -1,6 +1,7 @@
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/data/shop_data.dart';
 import 'package:cvecara/screens/auth_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +20,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   final _addressController = TextEditingController();
   final _cityController = TextEditingController();
   final _noteController = TextEditingController();
+  String _paymentMethod = 'Plaćanje pouzećem';
 
   @override
   void dispose() {
@@ -33,13 +35,29 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   void _submitOrder() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
+    final user = context.read<AuthData>().user;
+    final order = context.read<ShopData>().placeOrder(
+      customerName: _nameController.text.trim(),
+      email: user.email,
+      phone: _phoneController.text.trim(),
+      paymentMethod: _paymentMethod,
+      deliveryAddress:
+          '${_addressController.text.trim()}, ${_cityController.text.trim()}',
+      deliveryNote: _noteController.text.trim(),
+    );
+    if (order == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Korpa je prazna.')));
+      return;
+    }
+
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Porudžbina evidentirana'),
         content: Text(
-          'Podaci za porudžbinu su evidentirani, '
-          '${_nameController.text.trim()}.',
+          'Porudžbina #${order.id} za ${_nameController.text.trim()} '
+          'je evidentirana. Plaćanje: $_paymentMethod.',
         ),
         actions: [
           FilledButton(
@@ -189,9 +207,43 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                       'Pregled narudžbine',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Način plaćanja',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    RadioGroup<String>(
+                      groupValue: _paymentMethod,
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _paymentMethod = value);
+                        }
+                      },
+                      child: Column(
+                        children: [
+                          const RadioListTile<String>(
+                            contentPadding: EdgeInsets.zero,
+                            value: 'Plaćanje pouzećem',
+                            title: Text('Plaćanje pouzećem'),
+                            secondary: Icon(Icons.local_shipping_outlined),
+                          ),
+                          const RadioListTile<String>(
+                            contentPadding: EdgeInsets.zero,
+                            value: 'PayPal (demo)',
+                            title: Text('PayPal'),
+                            subtitle: Text(
+                              'Demo prikaz — stvarna naplata nije povezana.',
+                            ),
+                            secondary: Icon(
+                              Icons.account_balance_wallet_outlined,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     Card(
-                      color: Colors.white,
+                      color: Theme.of(context).cardColor,
                       margin: EdgeInsets.zero,
                       child: Padding(
                         padding: const EdgeInsets.all(16),
@@ -207,8 +259,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                   ),
                                   Text(
                                     entry.key.price,
-                                    style: const TextStyle(
-                                      color: AppColors.mutedInk,
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.color,
                                     ),
                                   ),
                                 ],
@@ -224,8 +279,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                                 ),
                                 Text(
                                   '${CartData.totalPrice} RSD',
-                                  style: const TextStyle(
-                                    color: AppColors.ink,
+                                  style: TextStyle(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface,
                                     fontSize: 18,
                                     fontWeight: FontWeight.w800,
                                   ),

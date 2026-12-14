@@ -11,7 +11,7 @@ class ProductTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).cardColor,
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -59,10 +59,7 @@ class ProductTile extends StatelessWidget {
                             product.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: const TextStyle(fontWeight: FontWeight.w500),
                           ),
                         ),
                         const Icon(
@@ -75,8 +72,8 @@ class ProductTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       product.price,
-                      style: const TextStyle(
-                        color: AppColors.mutedInk,
+                      style: TextStyle(
+                        color: Theme.of(context).textTheme.bodyMedium?.color,
                         fontSize: 13,
                       ),
                     ),

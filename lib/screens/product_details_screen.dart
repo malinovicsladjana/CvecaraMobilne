@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/models/product_item.dart';
+import 'package:cvecara/models/shop_order.dart';
 import 'package:cvecara/screens/cart_screen.dart';
 import 'package:cvecara/data/auth_data.dart';
 import 'package:cvecara/screens/auth_screen.dart';
+import 'package:cvecara/data/shop_data.dart';
 import 'package:provider/provider.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
@@ -28,6 +30,9 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
   Widget build(BuildContext context) {
     final product = widget.product;
     final auth = context.watch<AuthData>();
+    final shop = context.watch<ShopData>();
+    final reviews = shop.reviewsFor(product);
+    final remainingStock = product.stock - (CartData.items[product] ?? 0);
 
     return Scaffold(
       appBar: AppBar(
@@ -66,8 +71,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       alignment: Alignment.center,
                       child: Text(
                         '${CartData.totalQuantity}',
-                        style: const TextStyle(
-                          color: AppColors.ink,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -128,32 +133,77 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     product.price,
-                    style: const TextStyle(
-                      color: AppColors.ink,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.star, color: Colors.amber, size: 20),
+                      const SizedBox(width: 4),
+                      Text(
+                        reviews.isEmpty
+                            ? 'Nema ocena'
+                            : '${shop.ratingFor(product).toStringAsFixed(1)}  (${reviews.length})',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const Spacer(),
+                      Text(
+                        product.isAvailable
+                            ? 'Dostupno: $remainingStock'
+                            : 'Nije dostupno',
+                        style: TextStyle(
+                          color: product.isAvailable
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.error,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 20),
                   Text(
                     'Opis',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     description,
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Ocene kupaca',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _writeReview(context, auth.isCustomer),
+                        icon: const Icon(Icons.rate_review_outlined),
+                        label: const Text('Ostavi recenziju'),
+                      ),
+                    ],
+                  ),
+                  if (reviews.isEmpty)
+                    const Text('Još nema recenzija za ovaj proizvod.')
+                  else
+                    for (final review in reviews.reversed.take(3))
+                      _ReviewTile(review: review),
                   const SizedBox(height: 28),
                   Row(
                     children: [
-                      const Text(
+                      Text(
                         'Količina',
                         style: TextStyle(
-                          color: AppColors.ink,
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -177,15 +227,19 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               child: Text(
                                 '$quantity',
                                 textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: AppColors.ink,
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                             IconButton(
                               tooltip: 'Povećaj količinu',
-                              onPressed: () => setState(() => quantity++),
+                              onPressed: quantity >= remainingStock
+                                  ? null
+                                  : () => setState(() => quantity++),
                               icon: const Icon(Icons.add),
                             ),
                           ],
@@ -205,27 +259,33 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                       ),
-                      onPressed: () {
-                        if (!auth.isAuthenticated) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const AuthScreen(initialRegistration: true),
-                            ),
-                          );
-                          return;
-                        }
-                        CartData.add(product, quantity);
-                        setState(() {});
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '$quantity ${quantity == 1 ? "proizvod" : "proizvoda"} dodato u korpu.',
-                            ),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
+                      onPressed:
+                          !product.isAvailable ||
+                              remainingStock <= 0 ||
+                              quantity > remainingStock
+                          ? null
+                          : () {
+                              if (!auth.isAuthenticated) {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const AuthScreen(
+                                      initialRegistration: true,
+                                    ),
+                                  ),
+                                );
+                                return;
+                              }
+                              CartData.add(product, quantity);
+                              setState(() {});
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    '$quantity ${quantity == 1 ? "proizvod" : "proizvoda"} dodato u korpu.',
+                                  ),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            },
                       icon: const Icon(Icons.shopping_bag_outlined),
                       label: const Text(
                         'Dodaj u korpu',
@@ -241,4 +301,112 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       ),
     );
   }
+
+  Future<void> _writeReview(BuildContext context, bool isCustomer) async {
+    if (!isCustomer) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Prijavite se kao kupac da biste ocenili proizvod.'),
+        ),
+      );
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const AuthScreen(initialRegistration: true),
+        ),
+      );
+      return;
+    }
+
+    final review = await showDialog<ProductReview>(
+      context: context,
+      builder: (_) => _ReviewDialog(author: context.read<AuthData>().user.name),
+    );
+    if (review != null && context.mounted) {
+      context.read<ShopData>().addReview(widget.product, review);
+    }
+  }
+}
+
+class _ReviewDialog extends StatefulWidget {
+  const _ReviewDialog({required this.author});
+
+  final String author;
+
+  @override
+  State<_ReviewDialog> createState() => _ReviewDialogState();
+}
+
+class _ReviewDialogState extends State<_ReviewDialog> {
+  final _commentController = TextEditingController();
+  int _rating = 5;
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Recenzija proizvoda'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<int>(
+            initialValue: _rating,
+            decoration: const InputDecoration(labelText: 'Ocena'),
+            items: [
+              for (var value = 5; value >= 1; value--)
+                DropdownMenuItem(value: value, child: Text('$value ★')),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => _rating = value);
+            },
+          ),
+          TextField(
+            controller: _commentController,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Komentar (opciono)'),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Otkaži'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(
+          context,
+          ProductReview(
+            author: widget.author,
+            rating: _rating,
+            comment: _commentController.text.trim(),
+            createdAt: DateTime.now(),
+          ),
+        ),
+        child: const Text('Objavi'),
+      ),
+    ],
+  );
+}
+
+class _ReviewTile extends StatelessWidget {
+  const _ReviewTile({required this.review});
+
+  final ProductReview review;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Row(
+      children: [
+        Expanded(child: Text(review.author)),
+        Text(List.filled(review.rating, '★').join()),
+      ],
+    ),
+    subtitle: review.comment.isEmpty ? null : Text(review.comment),
+  );
 }
