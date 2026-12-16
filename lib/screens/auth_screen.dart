@@ -62,13 +62,16 @@ class _AuthScreenState extends State<AuthScreen>
     }
   }
 
-  void _register() {
+  Future<void> _register() async {
     if (!(_registerForm.currentState?.validate() ?? false)) return;
-    final error = context.read<AuthData>().register(
+    setState(() => _loading = true);
+    final error = await context.read<AuthData>().register(
       name: _registerName.text,
       email: _registerEmail.text,
       password: _registerPassword.text,
     );
+    if (!mounted) return;
+    setState(() => _loading = false);
     if (error != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(error)));

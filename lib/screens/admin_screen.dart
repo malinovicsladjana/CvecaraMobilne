@@ -1,5 +1,6 @@
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/home_data.dart';
 import 'package:cvecara/data/shop_data.dart';
 import 'package:cvecara/models/product_item.dart';
@@ -121,7 +122,16 @@ class _ProductsAdmin extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true) shop.removeProduct(product);
+    if (confirmed == true) {
+      try {
+        await shop.removeProduct(product);
+      } on CartPersistenceException catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.toString())));
+        }
+      }
+    }
   }
 
   void _showProductDialog(
@@ -156,6 +166,9 @@ class _ProductEditorDialogState extends State<_ProductEditorDialog> {
   late final _stockController = TextEditingController(
     text: '${widget.product?.stock ?? 0}',
   );
+  late final _imageUrlController = TextEditingController(
+    text: widget.product?.imageUrl,
+  );
   late final _descriptionController = TextEditingController(
     text: widget.product?.description,
   );
@@ -170,6 +183,7 @@ class _ProductEditorDialogState extends State<_ProductEditorDialog> {
     _nameController.dispose();
     _priceController.dispose();
     _stockController.dispose();
+    _imageUrlController.dispose();
     _descriptionController.dispose();
     super.dispose();
   }
@@ -226,6 +240,29 @@ class _ProductEditorDialogState extends State<_ProductEditorDialog> {
                   : null,
             ),
             TextFormField(
+              controller: _imageUrlController,
+              keyboardType: TextInputType.url,
+              textCapitalization: TextCapitalization.none,
+              decoration: const InputDecoration(
+                labelText: 'URL slike (opciono)',
+                hintText: 'https://primer.rs/slika.jpg',
+                helperText: 'Unesi direktan link do javno dostupne slike.',
+                prefixIcon: Icon(Icons.link),
+              ),
+              validator: (value) {
+                final url = value?.trim() ?? '';
+                if (url.isEmpty) return null;
+                final uri = Uri.tryParse(url);
+                if (uri == null ||
+                    !uri.hasAuthority ||
+                    uri.host.isEmpty ||
+                    (uri.scheme != 'http' && uri.scheme != 'https')) {
+                  return 'Unesi ispravan http ili https URL.';
+                }
+                return null;
+              },
+            ),
+            TextFormField(
               controller: _descriptionController,
               maxLines: 3,
               decoration: const InputDecoration(labelText: 'Opis'),
@@ -243,7 +280,7 @@ class _ProductEditorDialogState extends State<_ProductEditorDialog> {
     ],
   );
 
-  void _save() {
+  Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final priceDigits = _priceController.text.replaceAll(RegExp(r'[^\d]'), '');
     final product = ProductItem(
@@ -252,6 +289,9 @@ class _ProductEditorDialogState extends State<_ProductEditorDialog> {
       icon: widget.product?.icon ?? Icons.local_florist_outlined,
       category: _selectedCategory,
       imagePath: widget.product?.imagePath,
+      imageUrl: _imageUrlController.text.trim().isEmpty
+          ? null
+          : _imageUrlController.text.trim(),
       description: _descriptionController.text.trim(),
       stock: int.parse(_stockController.text),
       rating: widget.product?.rating ?? 0,
@@ -260,8 +300,17 @@ class _ProductEditorDialogState extends State<_ProductEditorDialog> {
     if (original == null) {
       widget.shop.addProduct(product);
     } else {
-      widget.shop.updateProduct(original, product);
+      try {
+        await widget.shop.updateProduct(original, product);
+      } on CartPersistenceException catch (error) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.toString())));
+        }
+        return;
+      }
     }
+    if (!mounted) return;
     Navigator.pop(context);
   }
 }
@@ -314,7 +363,14 @@ class _UsersAdmin extends StatelessWidget {
       ),
     );
     if (confirmed == true && context.mounted) {
-      context.read<AuthData>().removeCustomer(email);
+      try {
+        await context.read<AuthData>().removeCustomer(email);
+      } on AuthPersistenceException catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(error.toString())));
+        }
+      }
     }
   }
 }

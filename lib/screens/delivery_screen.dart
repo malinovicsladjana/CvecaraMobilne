@@ -2,6 +2,7 @@ import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/auth_data.dart';
 import 'package:cvecara/data/shop_data.dart';
+import 'package:cvecara/models/shop_order.dart';
 import 'package:cvecara/screens/auth_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -32,20 +33,31 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     super.dispose();
   }
 
-  void _submitOrder() {
+  Future<void> _submitOrder() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final user = context.read<AuthData>().user;
-    final order = context.read<ShopData>().placeOrder(
-      customerName: _nameController.text.trim(),
-      email: user.email,
-      phone: _phoneController.text.trim(),
-      paymentMethod: _paymentMethod,
-      deliveryAddress:
-          '${_addressController.text.trim()}, ${_cityController.text.trim()}',
-      deliveryNote: _noteController.text.trim(),
-    );
-    if (order == null) {
+    ShopOrder? order;
+    try {
+      order = await context.read<ShopData>().placeOrder(
+        customerName: _nameController.text.trim(),
+        email: user.email,
+        phone: _phoneController.text.trim(),
+        paymentMethod: _paymentMethod,
+        deliveryAddress:
+            '${_addressController.text.trim()}, ${_cityController.text.trim()}',
+        deliveryNote: _noteController.text.trim(),
+      );
+    } on CartPersistenceException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+      return;
+    }
+    if (!mounted) return;
+    final completedOrder = order;
+    if (completedOrder == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Korpa je prazna.')));
       return;
@@ -56,14 +68,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Porudžbina evidentirana'),
         content: Text(
-          'Porudžbina #${order.id} za ${_nameController.text.trim()} '
+          'Porudžbina #${completedOrder.id} za ${_nameController.text.trim()} '
           'je evidentirana. Plaćanje: $_paymentMethod.',
         ),
         actions: [
           FilledButton(
             onPressed: () {
               Navigator.of(dialogContext).pop();
-              CartData.clear();
               if (mounted) {
                 Navigator.of(context).popUntil((route) => route.isFirst);
               }

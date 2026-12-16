@@ -4,6 +4,7 @@ import 'package:cvecara/models/product_item.dart';
 import 'package:cvecara/screens/delivery_screen.dart';
 import 'package:cvecara/data/auth_data.dart';
 import 'package:cvecara/screens/auth_screen.dart';
+import 'package:cvecara/widgets/product_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,16 +16,39 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
-  void _updateQuantity(ProductItem product, int quantity) {
-    setState(() {
-      CartData.updateQuantity(product, quantity);
-    });
+  Future<void> _updateQuantity(ProductItem product, int quantity) async {
+    try {
+      await CartData.updateQuantity(product, quantity);
+    } on CartPersistenceException catch (error) {
+      _showPersistenceError(error);
+    } finally {
+      if (mounted) setState(() {});
+    }
   }
 
-  void _removeProduct(ProductItem product) {
-    setState(() {
-      CartData.remove(product);
-    });
+  Future<void> _removeProduct(ProductItem product) async {
+    try {
+      await CartData.remove(product);
+    } on CartPersistenceException catch (error) {
+      _showPersistenceError(error);
+    } finally {
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _clearCart() async {
+    try {
+      await CartData.clear();
+    } on CartPersistenceException catch (error) {
+      _showPersistenceError(error);
+    } finally {
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _showPersistenceError(CartPersistenceException error) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(error.toString())));
   }
 
   @override
@@ -80,9 +104,7 @@ class _CartScreenState extends State<CartScreen> {
         actions: [
           if (entries.isNotEmpty)
             TextButton(
-              onPressed: () {
-                setState(CartData.clear);
-              },
+              onPressed: _clearCart,
               child: const Text(
                 'Isprazni',
                 style: TextStyle(color: AppColors.ivory),
@@ -142,18 +164,10 @@ class _CartScreenState extends State<CartScreen> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 clipBehavior: Clip.antiAlias,
-                                child: product.imagePath == null
-                                    ? Icon(product.icon, color: AppColors.rose)
-                                    : Image.asset(
-                                        product.imagePath!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                Icon(
-                                                  product.icon,
-                                                  color: AppColors.rose,
-                                                ),
-                                      ),
+                                child: ProductImage(
+                                  product: product,
+                                  iconSize: 32,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(

@@ -8,6 +8,7 @@ import 'package:cvecara/data/auth_data.dart';
 import 'package:cvecara/screens/auth_screen.dart';
 import 'package:cvecara/data/shop_data.dart';
 import 'package:provider/provider.dart';
+import 'package:cvecara/widgets/product_image.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   const ProductDetailsScreen({super.key, required this.product});
@@ -92,14 +93,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
               aspectRatio: 1,
               child: Container(
                 color: AppColors.beige,
-                child: product.imagePath == null
-                    ? Icon(product.icon, color: AppColors.rose, size: 96)
-                    : Image.asset(
-                        product.imagePath!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Icon(product.icon, color: AppColors.rose, size: 96),
-                      ),
+                child: ProductImage(product: product, iconSize: 96),
               ),
             ),
             Padding(
@@ -264,7 +258,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                               remainingStock <= 0 ||
                               quantity > remainingStock
                           ? null
-                          : () {
+                          : () async {
                               if (!auth.isAuthenticated) {
                                 Navigator.of(context).push(
                                   MaterialPageRoute<void>(
@@ -275,7 +269,17 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                                 );
                                 return;
                               }
-                              CartData.add(product, quantity);
+                              try {
+                                await CartData.add(product, quantity);
+                              } on CartPersistenceException catch (error) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(error.toString())),
+                                  );
+                                }
+                                return;
+                              }
+                              if (!context.mounted) return;
                               setState(() {});
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(

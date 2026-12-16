@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cvecara/consts/app_colors.dart';
 import 'package:cvecara/models/product_item.dart';
 import 'package:cvecara/screens/product_details_screen.dart';
+import 'package:cvecara/widgets/product_image.dart';
 
 class ProductTile extends StatelessWidget {
   const ProductTile({super.key, required this.product});
@@ -34,17 +35,7 @@ class ProductTile extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   color: AppColors.beige,
-                  child: product.imagePath == null
-                      ? Icon(product.icon, color: AppColors.rose, size: 48)
-                      : Image.asset(
-                          product.imagePath!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Icon(
-                            product.icon,
-                            color: AppColors.rose,
-                            size: 48,
-                          ),
-                        ),
+                  child: ProductImage(product: product),
                 ),
               ),
               Padding(

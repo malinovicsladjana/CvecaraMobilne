@@ -34,47 +34,31 @@ class ShopData extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateProduct(ProductItem original, ProductItem updated) {
-    CartData.replaceProduct(original, updated);
+  Future<void> updateProduct(ProductItem original, ProductItem updated) async {
+    await CartData.replaceProduct(original, updated);
     HomeData.updateProduct(original, updated);
     notifyListeners();
   }
 
-  void removeProduct(ProductItem product) {
-    CartData.remove(product);
+  Future<void> removeProduct(ProductItem product) async {
+    await CartData.remove(product);
     HomeData.removeProduct(product);
     notifyListeners();
   }
 
-  ShopOrder? placeOrder({
+  Future<ShopOrder?> placeOrder({
     required String customerName,
     required String email,
     required String phone,
     required String paymentMethod,
     required String deliveryAddress,
     required String deliveryNote,
-  }) {
+  }) async {
     if (CartData.items.isEmpty) return null;
 
     final lines = CartData.items.entries
         .map((entry) => OrderLine(product: entry.key, quantity: entry.value))
         .toList(growable: false);
-    for (final line in lines) {
-      final product = line.product;
-      HomeData.updateProduct(
-        product,
-        ProductItem(
-          name: product.name,
-          price: product.price,
-          icon: product.icon,
-          category: product.category,
-          imagePath: product.imagePath,
-          description: product.description,
-          stock: product.stock - line.quantity,
-          rating: product.rating,
-        ),
-      );
-    }
     final now = DateTime.now();
     final order = ShopOrder(
       id: '${now.millisecondsSinceEpoch}',
@@ -88,8 +72,25 @@ class ShopData extends ChangeNotifier {
       deliveryNote: deliveryNote,
       createdAt: now,
     );
+    await CartData.clear();
+    for (final line in lines) {
+      final product = line.product;
+      HomeData.updateProduct(
+        product,
+        ProductItem(
+          name: product.name,
+          price: product.price,
+          icon: product.icon,
+          category: product.category,
+          imagePath: product.imagePath,
+          imageUrl: product.imageUrl,
+          description: product.description,
+          stock: product.stock - line.quantity,
+          rating: product.rating,
+        ),
+      );
+    }
     _orders.add(order);
-    CartData.clear();
     notifyListeners();
     return order;
   }

@@ -7,6 +7,7 @@ class ProductItem {
     required this.icon,
     required this.category,
     this.imagePath,
+    this.imageUrl,
     this.description,
     this.stock = 10,
     this.rating = 0,
@@ -17,6 +18,7 @@ class ProductItem {
   final IconData icon;
   final String category;
   final String? imagePath;
+  final String? imageUrl;
   final String? description;
   final int stock;
   final double rating;

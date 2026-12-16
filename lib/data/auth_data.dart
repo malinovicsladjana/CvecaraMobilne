@@ -1,15 +1,17 @@
+import 'dart:convert';
+
 import 'package:cvecara/models/app_user.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthData extends ChangeNotifier {
   AuthData() {
-    _loadSession();
+    _ready = _loadLocalData();
   }
 
-  static final Map<String, Map<String, String>> _customers = {
-    'kupac@bloom.rs': {'name': 'Demo kupac', 'password': 'Kupac123'},
-  };
+  static const _customersStorageKey = 'registered_customers';
+  late final Future<void> _ready;
+  final Map<String, Map<String, String>> _customers = {};
 
   AppUser _user = const AppUser(name: 'Gost', email: '', role: AppRole.guest);
   bool _isDarkMode = false;
@@ -29,8 +31,35 @@ class AuthData extends ChangeNotifier {
       )
       .toList(growable: false);
 
-  Future<void> _loadSession() async {
+  Future<void> _loadLocalData() async {
     final prefs = await SharedPreferences.getInstance();
+    final storedCustomers = prefs.getString(_customersStorageKey);
+    if (storedCustomers == null) {
+      _customers['kupac@bloom.rs'] = {
+        'name': 'Demo kupac',
+        'password': 'Kupac123',
+      };
+    } else {
+      final decodedCustomers = jsonDecode(storedCustomers);
+      if (decodedCustomers is! List) {
+        throw const FormatException(
+          'Sačuvani nalozi nisu u ispravnom formatu.',
+        );
+      }
+      for (final decodedCustomer in decodedCustomers) {
+        if (decodedCustomer is! Map<String, dynamic> ||
+            decodedCustomer['email'] is! String ||
+            decodedCustomer['name'] is! String ||
+            decodedCustomer['password'] is! String) {
+          throw const FormatException('Podaci sačuvanog naloga nisu ispravni.');
+        }
+        _customers[decodedCustomer['email'] as String] = {
+          'name': decodedCustomer['name'] as String,
+          'password': decodedCustomer['password'] as String,
+        };
+      }
+    }
+
     _isDarkMode = prefs.getBool('dark_mode') ?? false;
     final role = prefs.getString('auth_role');
     final name = prefs.getString('auth_name') ?? 'Kupac';
@@ -54,11 +83,12 @@ class AuthData extends ChangeNotifier {
     await prefs.setBool('dark_mode', isDarkMode);
   }
 
-  String? register({
+  Future<String?> register({
     required String name,
     required String email,
     required String password,
-  }) {
+  }) async {
+    await _ready;
     final normalizedEmail = email.trim().toLowerCase();
 
     if (name.trim().length < 3) {
@@ -76,7 +106,15 @@ class AuthData extends ChangeNotifier {
       return 'Nalog sa ovom email adresom već postoji.';
     }
 
-    _customers[normalizedEmail] = {'name': name.trim(), 'password': password};
+    final customer = {'name': name.trim(), 'password': password};
+    final updatedCustomers = Map<String, Map<String, String>>.from(_customers)
+      ..[normalizedEmail] = customer;
+    try {
+      await _saveCustomers(updatedCustomers);
+    } on AuthPersistenceException catch (error) {
+      return error.toString();
+    }
+    _customers[normalizedEmail] = customer;
     _setSession(
       AppUser(
         name: name.trim(),
@@ -91,6 +129,7 @@ class AuthData extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    await _ready;
     final normalizedEmail = email.trim().toLowerCase();
 
     if (normalizedEmail == 'admin@bloom.rs' && password == 'Admin123') {
@@ -143,10 +182,38 @@ class AuthData extends ChangeNotifier {
     );
   }
 
-  void removeCustomer(String email) {
+  Future<void> removeCustomer(String email) async {
     if (email == _user.email) return;
+    await _ready;
     _customers.remove(email);
+    await _saveCustomers(_customers);
     notifyListeners();
+  }
+
+  Future<void> _saveCustomers(
+    Map<String, Map<String, String>> customers,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await prefs.setString(
+        _customersStorageKey,
+        jsonEncode([
+          for (final entry in customers.entries)
+            {
+              'email': entry.key,
+              'name': entry.value['name'],
+              'password': entry.value['password'],
+            },
+        ]),
+      );
+      if (!saved) {
+        throw const AuthPersistenceException('Čuvanje naloga nije potvrđeno.');
+      }
+    } on AuthPersistenceException {
+      rethrow;
+    } on Exception catch (error) {
+      throw AuthPersistenceException(error);
+    }
   }
 
   Future<void> logout() async {
@@ -161,4 +228,13 @@ class AuthData extends ChangeNotifier {
       // The in-memory logout remains effective if local persistence fails.
     }
   }
+}
+
+class AuthPersistenceException implements Exception {
+  const AuthPersistenceException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'Nalog nije sačuvan na ovom uređaju: $cause';
 }

@@ -8,6 +8,8 @@ import 'package:cvecara/screens/cart_screen.dart';
 import 'package:cvecara/widgets/product_tile.dart';
 import 'package:provider/provider.dart';
 
+enum _CatalogSort { recommended, priceAscending, priceDescending }
+
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key, this.initialCategory = 'Sve'});
 
@@ -19,6 +21,7 @@ class CatalogScreen extends StatefulWidget {
 
 class _CatalogScreenState extends State<CatalogScreen> {
   late String selectedCategory;
+  _CatalogSort selectedSort = _CatalogSort.recommended;
   final searchController = TextEditingController();
 
   @override
@@ -36,16 +39,28 @@ class _CatalogScreenState extends State<CatalogScreen> {
   List<ProductItem> get filteredProducts {
     final query = searchController.text.trim().toLowerCase();
 
-    return HomeData.catalog.where((product) {
+    final products = HomeData.catalog.where((product) {
       final matchesCategory =
           selectedCategory == 'Sve' || product.category == selectedCategory;
       final matchesQuery =
-          query.isEmpty ||
-          product.name.toLowerCase().contains(query) ||
-          product.category.toLowerCase().contains(query);
+          query.isEmpty || product.name.toLowerCase().contains(query);
       return matchesCategory && matchesQuery;
     }).toList();
+
+    if (selectedSort != _CatalogSort.recommended) {
+      products.sort((first, second) {
+        final firstPrice = _priceValue(first.price);
+        final secondPrice = _priceValue(second.price);
+        return selectedSort == _CatalogSort.priceAscending
+            ? firstPrice.compareTo(secondPrice)
+            : secondPrice.compareTo(firstPrice);
+      });
+    }
+    return products;
   }
+
+  int _priceValue(String price) =>
+      int.tryParse(price.replaceAll(RegExp(r'[^\d]'), '')) ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +185,43 @@ class _CatalogScreenState extends State<CatalogScreen> {
                     },
                   );
                 },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 16, top: 4, bottom: 4),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: PopupMenuButton<_CatalogSort>(
+                  tooltip: 'Sortiraj proizvode',
+                  initialValue: selectedSort,
+                  onSelected: (sort) => setState(() => selectedSort = sort),
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: _CatalogSort.recommended,
+                      child: Text('Preporučeno'),
+                    ),
+                    PopupMenuItem(
+                      value: _CatalogSort.priceAscending,
+                      child: Text('Cena: najniža prva'),
+                    ),
+                    PopupMenuItem(
+                      value: _CatalogSort.priceDescending,
+                      child: Text('Cena: najviša prva'),
+                    ),
+                  ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.sort),
+                      const SizedBox(width: 6),
+                      Text(switch (selectedSort) {
+                        _CatalogSort.recommended => 'Sortiraj',
+                        _CatalogSort.priceAscending => 'Cena ↑',
+                        _CatalogSort.priceDescending => 'Cena ↓',
+                      }),
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),

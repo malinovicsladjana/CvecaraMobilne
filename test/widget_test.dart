@@ -13,12 +13,16 @@ import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/home_data.dart';
 import 'package:cvecara/data/auth_data.dart';
 import 'package:cvecara/data/shop_data.dart';
+import 'package:cvecara/models/product_item.dart';
+import 'package:cvecara/widgets/product_image.dart';
+import 'package:cvecara/widgets/product_tile.dart';
 import 'package:cvecara/screens/product_details_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _pumpApp(WidgetTester tester) {
-  return tester.pumpWidget(
+Future<void> _pumpApp(WidgetTester tester) async {
+  await CartData.load();
+  await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthData()),
@@ -30,9 +34,42 @@ Future<void> _pumpApp(WidgetTester tester) {
 }
 
 void main() {
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    CartData.clear();
+    CartData.items.clear();
+    await CartData.clear();
+  });
+
+  test('obnavlja korpu iz lokalnog skladišta', () async {
+    final product = HomeData.catalog.first;
+    await CartData.add(product, 2);
+
+    CartData.items.clear();
+    await CartData.load();
+
+    expect(CartData.items[product], 2);
+    expect(CartData.totalPrice, 7000);
+  });
+
+  test('čuva registrovani nalog za kasniju prijavu', () async {
+    final firstAuth = AuthData();
+    final registerError = await firstAuth.register(
+      name: 'Nova Kupac',
+      email: 'novi@bloom.rs',
+      password: 'Bloom123',
+    );
+    expect(registerError, isNull);
+    await firstAuth.logout();
+
+    final reopenedAuth = AuthData();
+    final loginError = await reopenedAuth.login(
+      email: 'NOVI@BLOOM.RS',
+      password: 'Bloom123',
+    );
+
+    expect(loginError, isNull);
+    expect(reopenedAuth.isCustomer, isTrue);
+    expect(reopenedAuth.user.name, 'Nova Kupac');
   });
 
   testWidgets('prikazuje početni brendirani ekran', (
@@ -45,7 +82,7 @@ void main() {
     expect(find.text('Kategorije'), findsOneWidget);
     expect(find.text('Bidermajeri'), findsOneWidget);
     expect(find.text('Cvetni aranžmani'), findsOneWidget);
-    expect(find.text('Pokloni'), findsOneWidget);
+    expect(find.text('Poklon aranžmani'), findsOneWidget);
     expect(find.text('Saksijsko cveće'), findsOneWidget);
     expect(find.text('Baloni'), findsOneWidget);
     expect(find.text('Najprodavaniji proizvodi'), findsOneWidget);
@@ -68,6 +105,29 @@ void main() {
 
     expect(find.text('Lila buket'), findsOneWidget);
     expect(find.text('Pastelni buket'), findsNothing);
+  });
+
+  testWidgets('filtrira bidermajere i sortira po ceni rastuće', (
+    WidgetTester tester,
+  ) async {
+    await _pumpApp(tester);
+    await tester.tap(find.text('Katalog'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bidermajeri'));
+    await tester.tap(find.byTooltip('Sortiraj proizvode'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cena: najniža prva'));
+    await tester.pumpAndSettle();
+
+    final shownProducts = tester
+        .widgetList<ProductTile>(find.byType(ProductTile))
+        .map((tile) => tile.product.name)
+        .toList();
+    expect(shownProducts, [
+      'Bidermajer od ruža',
+      'Bidermajer sa belim i roze ružama',
+    ]);
   });
 
   testWidgets('otvara detalje proizvoda i dodaje ga u korpu', (
@@ -101,7 +161,7 @@ void main() {
   testWidgets('prikazuje korpu, menja količinu i otvara dostavu', (
     WidgetTester tester,
   ) async {
-    CartData.add(HomeData.catalog.first, 2);
+    await CartData.add(HomeData.catalog.first, 2);
     await _pumpApp(tester);
     final auth = tester.element(find.byType(MyApp)).read<AuthData>();
     await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
@@ -131,7 +191,7 @@ void main() {
     await _pumpApp(tester);
     final auth = tester.element(find.byType(MyApp)).read<AuthData>();
 
-    final error = auth.register(
+    final error = await auth.register(
       name: 'Nova Kupac',
       email: 'novi@bloom.rs',
       password: 'Bloom123',
@@ -154,10 +214,29 @@ void main() {
     expect(find.textContaining('kupac@bloom.rs'), findsNothing);
   });
 
+  testWidgets('prikazuje sliku proizvoda sa internet URL-a', (
+    WidgetTester tester,
+  ) async {
+    const product = ProductItem(
+      name: 'Test buket',
+      price: '1000 RSD',
+      category: 'Buketi',
+      icon: Icons.local_florist_outlined,
+      imageUrl: 'https://example.com/buket.jpg',
+    );
+    await tester.pumpWidget(
+      const MaterialApp(home: ProductImage(product: product)),
+    );
+
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(image.image, isA<NetworkImage>());
+    expect((image.image as NetworkImage).url, product.imageUrl);
+  });
+
   testWidgets('checkout beleži porudžbinu i prikazuje je kupcu', (
     WidgetTester tester,
   ) async {
-    CartData.add(HomeData.catalog.first, 2);
+    await CartData.add(HomeData.catalog.first, 2);
     await _pumpApp(tester);
     final auth = tester.element(find.byType(MyApp)).read<AuthData>();
     await auth.login(email: 'kupac@bloom.rs', password: 'Kupac123');
@@ -255,8 +334,8 @@ void main() {
     final appContext = tester.element(find.byType(MyApp));
     final auth = appContext.read<AuthData>();
     final shop = appContext.read<ShopData>();
-    CartData.add(HomeData.catalog.first, 1);
-    shop.placeOrder(
+    await CartData.add(HomeData.catalog.first, 1);
+    await shop.placeOrder(
       customerName: 'Demo kupac',
       email: 'kupac@bloom.rs',
       phone: '060123456',
@@ -274,9 +353,14 @@ void main() {
     await tester.tap(find.byTooltip('Izmeni proizvod').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(2), '3');
+    await tester.enterText(
+      find.byType(TextFormField).at(3),
+      'https://example.com/rose.jpg',
+    );
     await tester.tap(find.text('Sačuvaj'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Zaliha: 3'), findsOneWidget);
+    expect(HomeData.catalog.first.imageUrl, 'https://example.com/rose.jpg');
 
     await tester.tap(find.text('Porudžbine'));
     await tester.pumpAndSettle();

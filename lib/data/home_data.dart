@@ -7,7 +7,7 @@ class HomeData {
     CategoryItem(name: 'Buketi', icon: Icons.local_florist_outlined),
     CategoryItem(name: 'Bidermajeri', icon: Icons.volunteer_activism_outlined),
     CategoryItem(name: 'Cvetni aranžmani', icon: Icons.spa_outlined),
-    CategoryItem(name: 'Pokloni', icon: Icons.card_giftcard_outlined),
+    CategoryItem(name: 'Poklon aranžmani', icon: Icons.card_giftcard_outlined),
     CategoryItem(name: 'Saksijsko cveće', icon: Icons.yard_outlined),
     CategoryItem(name: 'Baloni', icon: Icons.celebration_outlined),
   ];
@@ -38,7 +38,7 @@ class HomeData {
       name: 'Poklon aranžman',
       price: '4.200 RSD',
       icon: Icons.card_giftcard_outlined,
-      category: 'Pokloni',
+      category: 'Poklon aranžmani',
       imagePath: 'assets/images/products/poklon3.jpg',
     ),
     ProductItem(
@@ -91,7 +91,7 @@ class HomeData {
       name: 'Elegantni poklon set',
       price: '3.800 RSD',
       icon: Icons.card_giftcard_outlined,
-      category: 'Pokloni',
+      category: 'Poklon aranžmani',
       imagePath: 'assets/images/products/poklon7.jpg',
     ),
     ProductItem(

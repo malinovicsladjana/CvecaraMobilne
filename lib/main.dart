@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:cvecara/consts/theme_data.dart';
 import 'package:cvecara/screens/home_screen.dart';
 import 'package:cvecara/data/auth_data.dart';
+import 'package:cvecara/data/cart_data.dart';
 import 'package:cvecara/data/shop_data.dart';
 import 'package:provider/provider.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await CartData.load();
   runApp(
     MultiProvider(
       providers: [
